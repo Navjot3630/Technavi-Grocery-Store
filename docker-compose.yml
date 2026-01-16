@@ -1,0 +1,53 @@
+version: "3.9"
+
+services:
+  backend:
+    container_name: grocery-backend
+    build: ./backend
+    env_file:
+      - .env
+    ports:
+      - "5000:5000"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - grocery-net
+
+  frontend:
+    container_name: grocery-frontend
+    build:
+      context: ./frontend
+      args:
+        REACT_APP_API_URL: https://grocery.technavi.dev/api
+    ports:
+      - "3000:80"
+    networks:
+      - grocery-net
+    depends_on:
+      - backend
+
+  db:
+    container_name: grocery-db
+    image: postgres:15
+    environment:
+      POSTGRES_DB: ${DB_NAME:-grocery_db}
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    networks:
+      - grocery-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres} -d ${DB_NAME:-grocery_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+networks:
+  grocery-net:
+
+volumes:
+  pgdata:
